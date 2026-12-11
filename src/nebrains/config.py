@@ -14,6 +14,11 @@ NEBRAINS_TOOLS_USER_PATH = os.getenv(
     "NEBRAINS_TOOLS_USER_PATH", os.path.expanduser("~/.ebrains_util")
 )
 
+# ---- Auth ----
+# Manual bearer-token override: first entry in the auth resolution chain and the
+# token used directly against the bucket/KG APIs.
+NEBRAINS_TOOLS_AUTH_TOKEN = os.getenv("NEBRAINS_TOOLS_AUTH_TOKEN")
+
 # ---- Client-credentials flow ----
 NEBRAINS_TOOLS_CLIENT_ID = os.getenv("NEBRAINS_TOOLS_CLIENT_ID")
 NEBRAINS_TOOLS_CLIENT_SECRET = os.getenv("NEBRAINS_TOOLS_CLIENT_SECRET")
@@ -58,18 +63,6 @@ NEBRAINS_TOOLS_CHUNK_SIZE = int(os.getenv("NEBRAINS_TOOLS_CHUNK_SIZE", 1024 * 10
 NEBRAINS_TOOLS_LOG_LEVEL = os.getenv("NEBRAINS_TOOLS_LOG_LEVEL", "INFO")
 
 token_path = Path(NEBRAINS_TOOLS_USER_PATH) / "auth_token"
-
-
-def get_auth_token():
-    """Return the bearer token from ``NEBRAINS_TOOLS_AUTH_TOKEN``.
-
-    Read lazily (rather than captured as a module constant) because the bucket
-    CLI injects this value into the environment at runtime, after this module
-    has already been imported. It is the single bearer token used both as the
-    manual override in the auth resolution chain and as the live bucket/KG API
-    token.
-    """
-    return os.getenv("NEBRAINS_TOOLS_AUTH_TOKEN")
 
 
 # default 8mb

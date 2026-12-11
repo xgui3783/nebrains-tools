@@ -14,7 +14,7 @@ from nebrains.common import decode_jwt
 
 from ...config import (
     token_path,
-    get_auth_token,
+    NEBRAINS_TOOLS_AUTH_TOKEN,
     NEBRAINS_TOOLS_CLIENT_ID,
     NEBRAINS_TOOLS_CLIENT_SECRET,
     NEBRAINS_TOOLS_REFRESH_TOKEN,
@@ -43,7 +43,7 @@ class TokenObj:
             exp=info.get("exp"),
             scope=info.get("scope").split(" "))
 
-def str_to_token(cache_to_file: bool=True):
+def _str_to_token(cache_to_file: bool=False):
     def outer(fn: Callable[[], str]):
         @wraps(fn)
         def inner(*args, **kwargs):
@@ -59,49 +59,45 @@ def str_to_token(cache_to_file: bool=True):
         return inner
     return outer
 
-@str_to_token()
+@_str_to_token(cache_to_file=True)
 def _get_token_refreshed():
     if NEBRAINS_TOOLS_REFRESH_TOKEN and NEBRAINS_TOOLS_CLIENT_ID:
         token, refresh_token, refreshed = smart_refresh(NEBRAINS_TOOLS_REFRESH_TOKEN, NEBRAINS_TOOLS_CLIENT_ID)
         return token
 
-@str_to_token()
+@_str_to_token(cache_to_file=True)
 def _get_token_s2s():
     if NEBRAINS_TOOLS_CLIENT_ID and NEBRAINS_TOOLS_CLIENT_SECRET:
         sess = ClientCredentialsSession(NEBRAINS_TOOLS_CLIENT_ID, NEBRAINS_TOOLS_CLIENT_SECRET, scope=NEBRAINS_TOOLS_TOKEN_SCOPE.split(" ") or [])
         token = sess.get_token()
         return token
 
-@str_to_token(cache_to_file=False)
-def _get_token_file():
+@_str_to_token()
+def _get_token_from_file():
     if token_path.exists():
         
         with open(token_path, "r") as fp:
             return fp.read()
 
-@str_to_token()
-def _get_token_env():
-    auth_token = get_auth_token()
-    if auth_token:
-        return auth_token
+@_str_to_token()
+def _get_token_from_env():
+    if NEBRAINS_TOOLS_AUTH_TOKEN:
+        return NEBRAINS_TOOLS_AUTH_TOKEN
+
+# Token resolution order. NEBRAINS_TOOLS_AUTH_TOKEN takes precedence; each
+# provider yields a non-expired token or None. Reorder deliberately.
+_RESOLUTION_CHAIN = (
+    _get_token_from_env,
+    _get_token_from_file,
+    _get_token_s2s,
+    _get_token_refreshed,
+)
 
 def get_current_token() -> TokenObj:
-    token = _get_token_file()
-    if token:
-        return token
-    
-    token = _get_token_env()
-    if token:
-        return token
-    
-    token = _get_token_s2s()
-    if token:
-        return token
-    
-    token = _get_token_refreshed()
-    if token:
-        return token
-    
+    for provider in _RESOLUTION_CHAIN:
+        if token := provider():
+            return token
+
     raise TokenDoesNotExistException
 
 def delete_curr_token():

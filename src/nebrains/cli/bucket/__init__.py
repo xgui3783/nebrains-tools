@@ -3,7 +3,6 @@ from io import BytesIO, BufferedReader, FileIO
 from pathlib import Path
 from typing import Union, Callable, List, Optional
 import json
-import os
 import shutil
 import sys
 
@@ -228,13 +227,7 @@ bucket.add_command(upload, "upload")
 def sync(bucket_ctx: CtxBucket, hash_flag: bool, reverse_flag:bool, relative_to:str, max_workers:int, srcpath: str, dstpath: str):
     """Sync directory/file."""
     if reverse_flag:
-        from nebrains.dataproxy.sync.dataproxy import sync_down
-        try:
-            from ..iam import get_current_token
-            token = get_current_token()
-            os.environ["NEBRAINS_TOOLS_AUTH_TOKEN"] = token.token
-        except:
-            print("Token not found. Trying to sync down assuming public bucket")
+        from .sync import sync_down
         sync_down(bucket_ctx.bucket_name, Path(srcpath), dstpath)
         return
 
@@ -242,19 +235,11 @@ def sync(bucket_ctx: CtxBucket, hash_flag: bool, reverse_flag:bool, relative_to:
         from nebrains.dataproxy.hash.hash import hash_dir
         hash_dir(Path(srcpath))
 
-    prev_auth_token = os.environ.get("NEBRAINS_TOOLS_AUTH_TOKEN")
     try:
-        from nebrains.dataproxy.sync.dataproxy import sync
-        from ..iam import get_current_token
-        token = get_current_token()
-        os.environ["NEBRAINS_TOOLS_AUTH_TOKEN"] = token.token
-        sync(bucket_ctx.bucket_name, Path(srcpath), dstpath, local_relative_to=relative_to, max_workers=max_workers)
+        from .sync import sync_up
+        sync_up(bucket_ctx.bucket_name, Path(srcpath), dstpath, local_relative_to=relative_to, max_workers=max_workers)
     except Exception as e:
         print(f"Sync failed: {str(e)}", file=sys.stderr)
         sys.exit(1)
-    finally:
-        os.environ.pop("NEBRAINS_TOOLS_AUTH_TOKEN", None)
-        if prev_auth_token:
-            os.environ["NEBRAINS_TOOLS_AUTH_TOKEN"] = prev_auth_token
-            
+
 bucket.add_command(sync, "sync")

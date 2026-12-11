@@ -5,12 +5,12 @@ def snap(path_to_snapshot: Path):
     from nebrains.config import (
         NEBRAINS_TOOLS_KG_ENDPOINT as kg_endpoint,
         NEBRAINS_TOOLS_KG_STAGE as stage,
-        get_auth_token,
+        NEBRAINS_TOOLS_AUTH_TOKEN,
     )
     url = f"{kg_endpoint}/v3/queries/bd7127eb-9559-44d3-a004-7db63b0f8495/instances?stage={stage}&vocab=https://schema.hbp.eu/myQuery/"
     path_to_snapshot.mkdir(parents=True, exist_ok=True)
     resp = requests.get(url, headers={
-        "Authorization": f"bearer {get_auth_token()}"
+        "Authorization": f"bearer {NEBRAINS_TOOLS_AUTH_TOKEN}"
     })
     resp.raise_for_status()
     resp_json = resp.json()

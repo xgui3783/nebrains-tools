@@ -8,7 +8,7 @@ def snap(path_to_snapshot: Path):
     from nebrains.config import (
         NEBRAINS_TOOLS_KG_ENDPOINT as kg_endpoint,
         NEBRAINS_TOOLS_KG_STAGE as stage,
-        get_auth_token,
+        NEBRAINS_TOOLS_AUTH_TOKEN,
     )
 
     query_id = "c5db2cea-6b47-47fd-8264-5c1fde0d84af"
@@ -17,7 +17,7 @@ def snap(path_to_snapshot: Path):
 
     path_to_snapshot.mkdir(parents=True, exist_ok=True)
     resp = requests.get(url, headers={
-        "Authorization": f"bearer {get_auth_token()}"
+        "Authorization": f"bearer {NEBRAINS_TOOLS_AUTH_TOKEN}"
     })
     resp.raise_for_status()
     resp_json = resp.json()
