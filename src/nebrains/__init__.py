@@ -1,4 +1,5 @@
 import sys
+from importlib.metadata import PackageNotFoundError, version
 from io import BytesIO
 from pathlib import Path
 
@@ -12,8 +13,14 @@ from .cli.bucket import bucket, parse_dataproxy_url
 from .cli.ingestion import ing
 from .config import NEBRAINS_TOOLS_CHUNK_SIZE
 
+try:
+    __version__ = version("nebrains-tools")
+except PackageNotFoundError:
+    __version__ = "0.0.0+unknown"
+
 
 @click.group()
+@click.version_option(__version__, "-V", "--version")
 def cli():
     """CLI to interact with ebrains services."""
     pass

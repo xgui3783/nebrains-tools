@@ -8,3 +8,4 @@ venv/
 .eggs/
 .pytest_cache/
 *.zip
+src/nebrains/_version.py
