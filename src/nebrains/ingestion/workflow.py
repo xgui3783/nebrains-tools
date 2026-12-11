@@ -1,6 +1,6 @@
 import requests
 
-from .config import BASEURL
+from nebrains.config import NEBRAINS_TOOLS_INGESTION_BASEURL as BASEURL
 from .const import JobStatus
 
 

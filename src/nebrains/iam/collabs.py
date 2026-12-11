@@ -4,7 +4,7 @@ from typing import Literal, ClassVar
 import sys
 
 from .users import User
-from .config import wiki_endpoint, idm_endpoint
+from nebrains.config import NEBRAINS_TOOLS_WIKI_ENDPOINT, NEBRAINS_TOOLS_IDM_ENDPOINT
 from .common import camel_to_snake, decode_jwt, NONE_SENTINEL
 
 TYPE_ROLE = Literal["administrator", "editor", "viewer"]
@@ -40,13 +40,13 @@ class Collab:
 
     @property
     def base_url(self):
-        return f"{wiki_endpoint}/rest/v1/collabs/{self.name}"
+        return f"{NEBRAINS_TOOLS_WIKI_ENDPOINT}/rest/v1/collabs/{self.name}"
 
     def list_teams(self, role: TYPE_ROLE, *, token: str):
         assert role in possible_roles, f"{role=!r} must be in {possible_roles}"
 
         resp = self._session.get(
-            f"{idm_endpoint}/teams/{self.name}/{role}",
+            f"{NEBRAINS_TOOLS_IDM_ENDPOINT}/teams/{self.name}/{role}",
             headers={"Authorization": f"bearer {token}"},
         )
         resp.raise_for_status()
@@ -74,7 +74,7 @@ class Collab:
             username = f"service-account-{username}"
 
         resp = self._session.put(
-            f"{idm_endpoint}/teams/{self.name}/{role}/users/{username}",
+            f"{NEBRAINS_TOOLS_IDM_ENDPOINT}/teams/{self.name}/{role}/users/{username}",
             headers={"Authorization": f"bearer {token}"},
         )
 
@@ -105,7 +105,7 @@ class Collab:
             username = f"service-account-{username}"
 
         resp = self._session.delete(
-            f"{idm_endpoint}/teams/{self.name}/{role}/users/{username}",
+            f"{NEBRAINS_TOOLS_IDM_ENDPOINT}/teams/{self.name}/{role}/users/{username}",
             headers={"Authorization": f"bearer {token}"},
         )
         resp.raise_for_status()
@@ -117,7 +117,7 @@ class Collab:
 
 def get_collab(collab_id: str, *, token: str):
     resp = requests.get(
-        f"{idm_endpoint}/teams/{collab_id}",
+        f"{NEBRAINS_TOOLS_IDM_ENDPOINT}/teams/{collab_id}",
         headers={"Authorization": f"bearer {token}"},
     )
     resp.raise_for_status()
@@ -132,7 +132,7 @@ def finditer_collab(*, token: str):
         raise RuntimeError(f"username not defined in the token")
 
     resp = requests.get(
-        f"{idm_endpoint}/teams",
+        f"{NEBRAINS_TOOLS_IDM_ENDPOINT}/teams",
         params={"username": username},
         headers={"Authorization": f"bearer {token}"},
     )

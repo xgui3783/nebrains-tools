@@ -7,15 +7,15 @@ All nebrains logging goes through a single ``nebrains`` root logger. Use
     logger = get_logger(__name__)
 
 The root logger writes to stderr and its level is controlled by the
-``NEBRAINS_LOG_LEVEL`` environment variable (default ``INFO``), e.g.
-``NEBRAINS_LOG_LEVEL=DEBUG``.
+``NEBRAINS_TOOLS_LOG_LEVEL`` environment variable (default ``INFO``), e.g.
+``NEBRAINS_TOOLS_LOG_LEVEL=DEBUG``.
 """
 
 import logging
-import os
+
+from nebrains.config import NEBRAINS_TOOLS_LOG_LEVEL
 
 ROOT_NAME = "nebrains"
-_DEFAULT_LEVEL = "INFO"
 _configured = False
 
 
@@ -26,7 +26,7 @@ def _configure_root() -> logging.Logger:
     if _configured:
         return root
 
-    level_name = os.getenv("NEBRAINS_LOG_LEVEL", _DEFAULT_LEVEL).upper()
+    level_name = NEBRAINS_TOOLS_LOG_LEVEL.upper()
     root.setLevel(getattr(logging, level_name, logging.INFO))
 
     if not root.handlers:

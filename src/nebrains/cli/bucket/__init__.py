@@ -14,6 +14,7 @@ import requests
 import tqdm
 
 from .util import parse_dataproxy_url
+from nebrains.config import NEBRAINS_TOOLS_DL_CHUNKSIZE
 
 @dataclass
 class CtxBucket:
@@ -114,36 +115,37 @@ def download(bucket_ctx: CtxBucket, filename: str, dest: str, force: bool):
     bucket = bucket_ctx.get_bucket()
     file = bucket.get_file(filename)
     link = file.get_download_link()
-    
-    resp = requests.get(link, stream=True)
-    resp.raise_for_status()
-    total_size = resp.headers.get("content-length") and int(resp.headers.get("content-length"))
+    file.get_content()
+    with requests.get(link, stream=True) as resp:
+        
+        resp.raise_for_status()
+        total_size = resp.headers.get("content-length") and int(resp.headers.get("content-length"))
 
-    if not stream_to_stdout:
-        dest_file = get_dest_file(filename, dest)
-        tmp_dest_file = dest_file.with_stem(f"tmp_{dest_file.name}")
-        fh = open(tmp_dest_file, "wb")
-        progress = tqdm.tqdm(total=total_size) if total_size else tqdm.tqdm()
-    else:
-        fh = sys.stdout
+        if not stream_to_stdout:
+            dest_file = get_dest_file(filename, dest)
+            tmp_dest_file = dest_file.with_stem(f"tmp_{dest_file.name}")
+            fh = open(tmp_dest_file, "wb")
+            progress = tqdm.tqdm(total=total_size) if total_size else tqdm.tqdm()
+        else:
+            fh = sys.stdout
 
-    try:
-        for data in resp.iter_content(chunk_size=4096):
-            fh.write(data.decode("utf-8") if stream_to_stdout else data)
-            
+        try:
+            for data in resp.iter_content(chunk_size=NEBRAINS_TOOLS_DL_CHUNKSIZE):
+                fh.write(data.decode("utf-8") if stream_to_stdout else data)
+                
+                if not stream_to_stdout:
+                    progress.update(NEBRAINS_TOOLS_DL_CHUNKSIZE)
+
             if not stream_to_stdout:
-                progress.update(4096)
-
-        if not stream_to_stdout:
-            fh.close()
-            shutil.copy(tmp_dest_file, dest_file)
-    except Exception as e:
-        print(f"Downloading file failed: {str(e)}", file=sys.stderr)
-    finally:
-        if not stream_to_stdout:
-            if not fh.closed:
                 fh.close()
-            tmp_dest_file.unlink()
+                shutil.copy(tmp_dest_file, dest_file)
+        except Exception as e:
+            print(f"Downloading file failed: {str(e)}", file=sys.stderr)
+        finally:
+            if not stream_to_stdout:
+                if not fh.closed:
+                    fh.close()
+                tmp_dest_file.unlink()
 
 bucket.add_command(download, "download")
 
@@ -230,7 +232,7 @@ def sync(bucket_ctx: CtxBucket, hash_flag: bool, reverse_flag:bool, relative_to:
         try:
             from ..iam import get_current_token
             token = get_current_token()
-            os.environ["AUTH_TOKEN"] = token.token
+            os.environ["NEBRAINS_TOOLS_AUTH_TOKEN"] = token.token
         except:
             print("Token not found. Trying to sync down assuming public bucket")
         sync_down(bucket_ctx.bucket_name, Path(srcpath), dstpath)
@@ -240,19 +242,19 @@ def sync(bucket_ctx: CtxBucket, hash_flag: bool, reverse_flag:bool, relative_to:
         from nebrains.dataproxy.hash.hash import hash_dir
         hash_dir(Path(srcpath))
 
-    prev_auth_token = os.environ.get("AUTH_TOKEN")
+    prev_auth_token = os.environ.get("NEBRAINS_TOOLS_AUTH_TOKEN")
     try:
         from nebrains.dataproxy.sync.dataproxy import sync
         from ..iam import get_current_token
         token = get_current_token()
-        os.environ["AUTH_TOKEN"] = token.token
+        os.environ["NEBRAINS_TOOLS_AUTH_TOKEN"] = token.token
         sync(bucket_ctx.bucket_name, Path(srcpath), dstpath, local_relative_to=relative_to, max_workers=max_workers)
     except Exception as e:
         print(f"Sync failed: {str(e)}", file=sys.stderr)
         sys.exit(1)
     finally:
-        os.environ.pop("AUTH_TOKEN", None)
+        os.environ.pop("NEBRAINS_TOOLS_AUTH_TOKEN", None)
         if prev_auth_token:
-            os.environ["AUTH_TOKEN"] = prev_auth_token
+            os.environ["NEBRAINS_TOOLS_AUTH_TOKEN"] = prev_auth_token
             
 bucket.add_command(sync, "sync")

@@ -5,11 +5,12 @@ from pathlib import Path
 import click
 import requests
 from ebrains_storage import BucketApiClient
+from ebrains_storage.bucket import Bucket
 
 from .cli.iam import iam, get_current_token
 from .cli.bucket import bucket, parse_dataproxy_url
 from .cli.ingestion import ing
-from .config import EBRAINS_UTIL_CHUNK_SIZE
+from .config import NEBRAINS_TOOLS_CHUNK_SIZE
 
 
 @click.group()
@@ -30,31 +31,31 @@ cli.add_command(ing, "ing")
 def _express_download(url: str):
     """Download a file given a URL. Will try public link, if fails, use token."""
     bucketname, _, fname = parse_dataproxy_url(url)
-    try:
-        resp = requests.get(url, stream=True)
-        resp.raise_for_status()
+    with requests.get(url, stream=True) as resp:
+        try:
+            resp.raise_for_status()
+            with open(fname, "wb") as fp:
+                for chunk in resp.iter_content(NEBRAINS_TOOLS_CHUNK_SIZE):
+                    fp.write(chunk)
+            print(f"Successfully downloaded {url}", file=sys.stderr)
+            return
+        except requests.exceptions.HTTPError as e:
+            if e.response.status_code not in (401,):
+                raise
 
-        with open(fname, "wb") as fp:
-            for chunk in resp.iter_content(EBRAINS_UTIL_CHUNK_SIZE):
-                fp.write(chunk)
-        print(f"Successfully downloaded {url}", file=sys.stderr)
-        return
-    except requests.HTTPError:
-        ...
     print("Direct download failed. Using token download", file=sys.stderr)
     token = get_current_token()
     client = BucketApiClient(token=token)
-    bucket = client.buckets.get_bucket(bucketname)
+    bucket = Bucket(client, bucketname)
     link: str = bucket.get_file(fname).get_download_link()
 
-    resp = requests.get(url, stream=True)
-    resp.raise_for_status()
-
-    with open(fname, "wb") as fp:
-        for chunk in resp.iter_content(EBRAINS_UTIL_CHUNK_SIZE):
-            fp.write(chunk)
+    with requests.get(link, stream=True) as resp:
+        resp.raise_for_status()
+        with open(fname, "wb") as fp:
+            for chunk in resp.iter_content(NEBRAINS_TOOLS_CHUNK_SIZE):
+                fp.write(chunk)
     print(f"Successfully downloaded {url}", file=sys.stderr)
-    return
+
 
 
 @click.command()
@@ -66,7 +67,8 @@ def _express_upload(url: str, file: str):
 
     token = get_current_token()
     client = BucketApiClient(token=token.token)
-    bucket = client.buckets.get_bucket(bucketname)
+    
+    bucket = Bucket(client, bucketname)
     if file == "-":
         print("Reading stdin for upload", file=sys.stderr)
         file = BytesIO(sys.stdin.buffer.read())

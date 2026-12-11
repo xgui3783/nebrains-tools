@@ -2,11 +2,15 @@ import os, requests, json
 from pathlib import Path
 
 def snap(path_to_snapshot: Path):
-    from .config import kg_endpoint, auth_token, stage
+    from nebrains.config import (
+        NEBRAINS_TOOLS_KG_ENDPOINT as kg_endpoint,
+        NEBRAINS_TOOLS_KG_STAGE as stage,
+        get_auth_token,
+    )
     url = f"{kg_endpoint}/v3/queries/bd7127eb-9559-44d3-a004-7db63b0f8495/instances?stage={stage}&vocab=https://schema.hbp.eu/myQuery/"
     path_to_snapshot.mkdir(parents=True, exist_ok=True)
     resp = requests.get(url, headers={
-        "Authorization": f"bearer {auth_token}"
+        "Authorization": f"bearer {get_auth_token()}"
     })
     resp.raise_for_status()
     resp_json = resp.json()

@@ -14,11 +14,11 @@ from nebrains.common import decode_jwt
 
 from ...config import (
     token_path,
-    EBRAINS_UTIL_AUTH_TOKEN,
-    EBRAINS_UTIL_CLIENT_ID,
-    EBRAINS_UTIL_CLIENT_SECRET,
-    EBRAINS_UTIL_REFRESH_TOKEN,
-    EBRAINS_UTIL_TOKEN_SCOPE,
+    get_auth_token,
+    NEBRAINS_TOOLS_CLIENT_ID,
+    NEBRAINS_TOOLS_CLIENT_SECRET,
+    NEBRAINS_TOOLS_REFRESH_TOKEN,
+    NEBRAINS_TOOLS_TOKEN_SCOPE,
 )
 
 class TokenDoesNotExistException(Exception): pass
@@ -61,14 +61,14 @@ def str_to_token(cache_to_file: bool=True):
 
 @str_to_token()
 def _get_token_refreshed():
-    if EBRAINS_UTIL_REFRESH_TOKEN and EBRAINS_UTIL_CLIENT_ID:
-        token, refresh_token, refreshed = smart_refresh(EBRAINS_UTIL_REFRESH_TOKEN, EBRAINS_UTIL_CLIENT_ID)
+    if NEBRAINS_TOOLS_REFRESH_TOKEN and NEBRAINS_TOOLS_CLIENT_ID:
+        token, refresh_token, refreshed = smart_refresh(NEBRAINS_TOOLS_REFRESH_TOKEN, NEBRAINS_TOOLS_CLIENT_ID)
         return token
 
 @str_to_token()
 def _get_token_s2s():
-    if EBRAINS_UTIL_CLIENT_ID and EBRAINS_UTIL_CLIENT_SECRET:
-        sess = ClientCredentialsSession(EBRAINS_UTIL_CLIENT_ID, EBRAINS_UTIL_CLIENT_SECRET, scope=EBRAINS_UTIL_TOKEN_SCOPE.split(" ") or [])
+    if NEBRAINS_TOOLS_CLIENT_ID and NEBRAINS_TOOLS_CLIENT_SECRET:
+        sess = ClientCredentialsSession(NEBRAINS_TOOLS_CLIENT_ID, NEBRAINS_TOOLS_CLIENT_SECRET, scope=NEBRAINS_TOOLS_TOKEN_SCOPE.split(" ") or [])
         token = sess.get_token()
         return token
 
@@ -81,8 +81,9 @@ def _get_token_file():
 
 @str_to_token()
 def _get_token_env():
-    if EBRAINS_UTIL_AUTH_TOKEN:
-        return EBRAINS_UTIL_AUTH_TOKEN
+    auth_token = get_auth_token()
+    if auth_token:
+        return auth_token
 
 def get_current_token() -> TokenObj:
     token = _get_token_file()

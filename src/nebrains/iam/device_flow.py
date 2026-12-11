@@ -1,4 +1,3 @@
-from typing import List
 import requests
 from time import sleep
 import sys
@@ -8,27 +7,31 @@ from .base import init_config
 
 def _parse_client_id(client_id: str=None):
     
-    from .config import client_id as env_client_id
+    from nebrains.config import NEBRAINS_TOOLS_DEVICE_CLIENT_ID as env_client_id
     client_id = client_id or env_client_id
-    assert client_id, "client id must be provided, either via envvar EBRAINS_CLIENT_ID (default: siibra), or passed in as argument"
+    assert client_id, "client id must be provided, either via envvar NEBRAINS_TOOLS_DEVICE_CLIENT_ID (default: siibra), or passed in as argument"
     return client_id
 
 
-def start(scope:List[str]=None, client_id: str=None) -> str:
+def start(scope:list[str]=None, client_id: str=None) -> str:
     """Return an access token"""
     return start_raw(scope, client_id=client_id).get("access_token")
 
-def start_raw(scope:List[str]=None, client_id: str=None) -> dict:
+def start_raw(scope:list[str]=None, client_id: str=None) -> dict:
     """Return the whole response json, rather than just the access token"""
-    from .config import client_id as env_client_id, polling_interval, max_retries
+    from nebrains.config import (
+        NEBRAINS_TOOLS_DEVICE_CLIENT_ID as env_client_id,
+        NEBRAINS_TOOLS_POLLING_INTERVAL as polling_interval,
+        NEBRAINS_TOOLS_POLLING_MAX_RETRIES as max_retries,
+    )
 
     client_id = _parse_client_id(client_id)
     scope = scope or []
 
     config = init_config()
-    
+
     client_id = client_id or env_client_id
-    assert client_id, "client id must be provided, either via envvar EBRAINS_CLIENT_ID (default: siibra), or passed in as argument"
+    assert client_id, "client id must be provided, either via envvar NEBRAINS_TOOLS_DEVICE_CLIENT_ID (default: siibra), or passed in as argument"
 
     data={
         "client_id": client_id

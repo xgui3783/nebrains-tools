@@ -10,7 +10,10 @@ class ClientCredentialsSession:
     oidc_config:OIDCEndpointConfig=None
 
     def __init__(self, client_id:str, client_secret:str, *, scope: List[str]=[]) -> None:
-        from .config import cc_flow_client_id, cc_flow_client_secret
+        from nebrains.config import (
+            NEBRAINS_TOOLS_CCFLOW_CLIENT_ID as cc_flow_client_id,
+            NEBRAINS_TOOLS_CCFLOW_CLIENT_SECRET as cc_flow_client_secret,
+        )
         if not self.oidc_config:
             self.__class__.oidc_config = init_config()
             self.oidc_config = self.__class__.oidc_config

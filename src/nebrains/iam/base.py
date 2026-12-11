@@ -1,7 +1,7 @@
 import requests
 from dataclasses import dataclass
 
-from .config import auth_endpoint
+from nebrains.config import NEBRAINS_TOOLS_AUTH_ENDPOINT
 from .exceptions import MalformedOIDCException
 
 @dataclass
@@ -11,7 +11,7 @@ class OIDCEndpointConfig:
 
 
 def init_config():
-    resp = requests.get(f"{auth_endpoint}/.well-known/openid-configuration")
+    resp = requests.get(f"{NEBRAINS_TOOLS_AUTH_ENDPOINT}/.well-known/openid-configuration")
     resp.raise_for_status()
     json_resp = resp.json()
     try:

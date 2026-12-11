@@ -3,7 +3,7 @@ import re
 
 import requests
 
-from .config import idm_endpoint
+from nebrains.config import NEBRAINS_TOOLS_IDM_ENDPOINT
 from .common import camel_to_snake, NONE_SENTINEL
 
 
@@ -31,7 +31,7 @@ class User:
 
 def get_user(username: str, *, token: str):
     resp = requests.get(
-        f"{idm_endpoint}/users/{username}",
+        f"{NEBRAINS_TOOLS_IDM_ENDPOINT}/users/{username}",
         headers={"Authorization": f"Bearer {token}"},
     )
 

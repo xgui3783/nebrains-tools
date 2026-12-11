@@ -7,9 +7,9 @@ threshold_seconds = 300 # 5 min
 
 def refresh(refresh_token: str, client_id: str=None):
 
-    from .config import client_id as env_client_id
+    from nebrains.config import NEBRAINS_TOOLS_DEVICE_CLIENT_ID as env_client_id
     client_id = client_id or env_client_id
-    assert client_id, "client id must be provided, either via envvar EBRAINS_CLIENT_ID (default: siibra), or passed in as argument"
+    assert client_id, "client id must be provided, either via envvar NEBRAINS_TOOLS_DEVICE_CLIENT_ID (default: siibra), or passed in as argument"
 
     config = init_config()
     resp = requests.post(

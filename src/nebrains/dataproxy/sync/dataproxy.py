@@ -115,8 +115,9 @@ def sync_down(
     remote_prefix = Path(remote_prefix)
 
     # import when it is needed, so that
-    from ..config import auth_token
+    from nebrains.config import get_auth_token
 
+    auth_token = get_auth_token()
     client = BucketApiClient(token=auth_token) if auth_token else BucketApiClient()
     bucket = client.buckets.get_bucket(bucket_name=bucket_name)
     all_files = [f for f in bucket.ls(prefix=str(remote_prefix))]
@@ -167,10 +168,11 @@ def sync(
     remote_prefix = Path(remote_prefix)
 
     # import when it is needed, so that
-    from ..config import auth_token
+    from nebrains.config import get_auth_token
 
-    client = BucketApiClient(token=auth_token)
-    bucket = client.buckets.get_bucket(bucket_name=bucket_name)
+    client = BucketApiClient(token=get_auth_token())
+
+    bucket = Bucket(client, bucket_name)
 
     if path_to_sync.is_file():
         logger.info("Syncing single file...")
