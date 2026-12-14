@@ -86,7 +86,6 @@ def sync_up(
 
     token = get_current_token().token
     client = BucketApiClient(token=token)
-    print("token", token)
 
     bucket = Bucket(client, bucket_name)
 
