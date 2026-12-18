@@ -67,16 +67,26 @@ bucket.add_command(create, "create")
 @click.option("--json", "jsonflag", help="Output as JSON", is_flag=True)
 @pass_bucket
 def ls(bucket_ctx: CtxBucket, prefix: str, jsonflag: bool):
-    """List files."""
+    """List files. Using --json flag would buffer all output until all files are listed."""
     bucket = bucket_ctx.get_bucket()
-    all_names = [f.name for f in bucket.ls(prefix=prefix)]
-    if len(all_names) == 0:
-        print("Could not find any file.", file=sys.stderr)
-        return
+    
     if jsonflag:
-        print(json.dumps(all_names))
+        all_names = [f.name for f in bucket.ls(prefix=prefix)]
+        
+        if len(all_names) == 0:
+            print("Could not find any file.", file=sys.stderr)
+        else:
+            print(json.dumps(all_names))
         return
-    print("\n".join(all_names))
+    
+    found_some = False
+    for f in bucket.ls(prefix=prefix):
+        found_some = True
+        print(f.name)
+    
+    if not found_some:
+        print("Could not find any file.", file=sys.stderr)
+    
 
 bucket.add_command(ls, "ls")
 

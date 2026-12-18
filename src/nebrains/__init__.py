@@ -1,3 +1,4 @@
+import re
 import sys
 from importlib.metadata import PackageNotFoundError, version
 from io import BytesIO
@@ -33,15 +34,51 @@ cli.add_command(bucket, "bucket")
 cli.add_command(ing, "ing")
 
 
+def normalize_filename(name: str) -> str:
+    """Normalize a filename so it is safe across most operating systems.
+
+    Strips directory components, replaces characters that are illegal on
+    Windows/macOS/Linux with an underscore, and trims trailing dots/spaces.
+    """
+    name = Path(name).name
+    # Characters disallowed on Windows (superset of other OSes).
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name)
+    # Windows does not allow trailing dots or spaces.
+    name = name.rstrip(". ")
+    return name or "download"
+
+
 @click.command()
 @click.argument("url", required=True, type=str)
-def _express_download(url: str):
-    """Download a file given a URL. Will try public link, if fails, use token."""
+@click.option(
+    "-f",
+    "--force",
+    is_flag=True,
+    default=False,
+    help="Overwrite the output file if it already exists.",
+)
+def _express_download(url: str, force: bool):
+    """Download a file given a URL. Will try public link, if fails, use token.
+
+    The output filename is derived from the URL and normalized to be safe
+    across most operating systems. If a file with that name already exists,
+    the download aborts unless --force is given.
+    """
     bucketname, _, fname = parse_dataproxy_url(url)
+
+    output_name = normalize_filename(fname)
+
+    if not force and Path(output_name).exists():
+        print(
+            f"{output_name} already exists. Use --force to overwrite.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     with requests.get(url, stream=True) as resp:
         try:
             resp.raise_for_status()
-            with open(fname, "wb") as fp:
+            with open(output_name, "wb") as fp:
                 for chunk in resp.iter_content(NEBRAINS_TOOLS_CHUNK_SIZE):
                     fp.write(chunk)
             print(f"Successfully downloaded {url}", file=sys.stderr)
@@ -52,13 +89,13 @@ def _express_download(url: str):
 
     print("Direct download failed. Using token download", file=sys.stderr)
     token = get_current_token()
-    client = BucketApiClient(token=token)
+    client = BucketApiClient(token=token.token)
     bucket = Bucket(client, bucketname)
     link: str = bucket.get_file(fname).get_download_link()
 
     with requests.get(link, stream=True) as resp:
         resp.raise_for_status()
-        with open(fname, "wb") as fp:
+        with open(output_name, "wb") as fp:
             for chunk in resp.iter_content(NEBRAINS_TOOLS_CHUNK_SIZE):
                 fp.write(chunk)
     print(f"Successfully downloaded {url}", file=sys.stderr)
