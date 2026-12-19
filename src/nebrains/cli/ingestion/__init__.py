@@ -90,6 +90,32 @@ def _parse_args(args: tuple[str, ...]):
             i += 1
     return d
 
+def _render_status(id: str, clear: bool = False):
+    """Fetch and print the status of a single workflow run."""
+    status_json = wft_get_status(id)
+    transactions = status_json["transactions"]
+    if clear:
+        # clear screen (\033[2J) and move cursor to home (\033[H)
+        sys.stdout.write("\033[2J\033[H")
+    print(f"status for {id}")
+
+    steps = status_json.get("steps", [])
+    step_dict = {
+        step["job_id"]: step["name"]
+        for step in steps
+    }
+
+    for tr in transactions:
+        timestamp = tr['timestamp']
+        msg = ""
+        if job_id := tr.get("job_id"):
+            msg = f"{step_dict.get(job_id, 'unknownjob:' + job_id)} {tr.get('job_status', 'unknown status')}"
+        else:
+            msg = f"workflow {tr.get('wf_status')}"
+        print(f"{timestamp}: {msg}")
+    sys.stdout.flush()
+
+
 @click.command(context_settings=dict(
     ignore_unknown_options=True,
     allow_extra_args=True,
@@ -109,31 +135,23 @@ def submit(name: str, specs, *, follow:bool=False, prov: bool=False):
     print("Submission successful")
     if follow:
         while True:
-            status_json = wft_get_status(result['id'])
-            transactions = status_json["transactions"]
-            # clear screen (\033[2J) and move cursor to home (\033[H)
-            sys.stdout.write("\033[2J\033[H")
-            print(f"status for {result['id']}")
-
-            steps = status_json.get("steps", [])
-            step_dict = {
-                step["job_id"]: step["name"]
-                for step in steps
-            }
-
-            for tr in transactions:
-                timestamp = tr['timestamp']
-                msg = ""
-                if job_id := tr.get("job_id"):
-                    msg = f"{step_dict.get(job_id, 'unknownjob:' + job_id)} {tr.get('job_status', 'unknown status')}"
-                else:
-                    msg = f"workflow {tr.get('wf_status')}"
-                print(f"{timestamp}: {msg}")
-            sys.stdout.flush()
+            _render_status(result['id'], clear=True)
             time.sleep(1)
-            
-    
+
+
+@click.command()
+@click.option("--follow", "-f", help="Follow workflow progress.", is_flag=True, )
+@click.argument("id", required=True, type=str, )
+def status(id: str, *, follow: bool = False):
+    """Check the status of a submitted workflow by its id."""
+    if not follow:
+        _render_status(id)
+        return
+    while True:
+        _render_status(id, clear=True)
+        time.sleep(1)
 
 
 ing.add_command(ls, "ls")
 ing.add_command(submit, "submit")
+ing.add_command(status, "status")

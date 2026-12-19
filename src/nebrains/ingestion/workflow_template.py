@@ -21,7 +21,8 @@ def ls(format: str = "column"):
         raise ValueError(f"Unknown format: {format!r}, expected 'column' or 'json'")
     width = max((len(wft['name']) for wft in wfts), default=0)
     for wft in wfts:
-        print(f"{wft['name']:<{width}}  {wft['desc']}", file=sys.stdout)
+        first_line = wft['desc'].splitlines()[0] if wft['desc'] else ""
+        print(f"{wft['name']:<{width}}  {first_line}", file=sys.stdout)
 
 
 def show(name: str, format: str = "column"):
